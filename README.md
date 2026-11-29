@@ -279,3 +279,4 @@ MIT License - feel free to use in any project!
 - Built for the AI agent community
 - Designed to be agent-agnostic and portable# CI trigger
 
+
