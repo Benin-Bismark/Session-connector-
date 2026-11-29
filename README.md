@@ -277,4 +277,4 @@ MIT License - feel free to use in any project!
 
 - Inspired by Claude Code's memory system
 - Built for the AI agent community
-- Designed to be agent-agnostic and portable
+- Designed to be agent-agnostic and portable# CI trigger
