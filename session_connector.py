@@ -100,30 +100,32 @@ class Memory:
 
         # Parse frontmatter
         fm_text = "\n".join(lines[1:end_idx])
-        # Simple YAML-like parsing
+        # Simple YAML-like parsing with proper nested dict support
         frontmatter = {}
-        current_key = None
-        current_dict = frontmatter
+        stack = [(frontmatter, -1)]  # (dict, indent_level)
 
         for line in fm_text.split("\n"):
-            line = line.strip()
-            if not line:
+            if not line.strip():
                 continue
-            if line.endswith(":"):
-                current_key = line[:-1]
-                if " " in current_key and current_key.count(" ") == 1:
-                    # Nested dict
-                    parts = current_key.split(" ")
-                    if parts[0] in frontmatter and isinstance(frontmatter[parts[0]], dict):
-                        current_dict = frontmatter[parts[0]]
-                        current_key = parts[1]
-            elif ": " in line:
-                key, value = line.split(": ", 1)
-                if key.startswith("  "):
-                    key = key[2:]
-                    current_dict[key] = value.strip('"')
-                else:
-                    frontmatter[key] = value.strip('"')
+
+            # Calculate indent level
+            indent = len(line) - len(line.lstrip())
+            stripped = line.strip()
+
+            # Pop stack until we find the right parent level
+            while stack and stack[-1][1] >= indent:
+                stack.pop()
+
+            current_dict, _ = stack[-1]
+
+            if stripped.endswith(":"):
+                # This is a key that starts a nested dict
+                key = stripped[:-1]
+                current_dict[key] = {}
+                stack.append((current_dict[key], indent))
+            elif ": " in stripped:
+                key, value = stripped.split(": ", 1)
+                current_dict[key] = value.strip('"')
 
         content = "\n".join(lines[end_idx + 1:]).strip()
 
@@ -157,6 +159,10 @@ class SessionConnector:
         self.memory_dir.mkdir(parents=True, exist_ok=True)
         self.index_file = self.memory_dir / index_file
         self.memories: Dict[str, Memory] = {}
+
+        # Create index file if it doesn't exist
+        if not self.index_file.exists():
+            self.index_file.write_text("# Memory Index\n\nAuto-generated index of all memories.\n\n", encoding="utf-8")
 
     def load_index(self) -> List[Memory]:
         """Load all memories from the index file."""

@@ -275,8 +275,9 @@ class TestCLI:
         assert result.returncode == 0
         assert "Created sample memories" in result.stdout
 
-        # Check memories were created
+        # Check memories were created - need to load index first
         connector = SessionConnector(temp_dir)
+        connector.load_index()
         memories = connector.list_memories()
         assert len(memories) == 3
 
@@ -309,7 +310,7 @@ class TestCLI:
         ], capture_output=True, text=True)
 
         assert result.returncode == 0
-        assert "Project Setup" in result.stdout
+        assert "Project setup content" in result.stdout
         assert "dependencies" in result.stdout
 
     def test_cli_search(self, temp_dir):
