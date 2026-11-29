@@ -147,11 +147,7 @@ class Memory:
             created_at=frontmatter.get("created_at", default_time),
             updated_at=frontmatter.get("updated_at", default_time),
             metadata=frontmatter.get("metadata", {}),
-            tags=(
-                json.loads(frontmatter.get("tags", "[]"))
-                if "tags" in frontmatter
-                else []
-            ),
+            tags=(json.loads(frontmatter.get("tags", "[]")) if "tags" in frontmatter else []),
         )
 
 
@@ -244,12 +240,8 @@ class SessionConnector:
         """Update the MEMORY.md index file."""
         lines = ["# Memory Index", "", "Auto-generated index of all memories.", ""]
 
-        for memory in sorted(
-            self.memories.values(), key=lambda m: m.updated_at, reverse=True
-        ):
-            safe_name = "".join(
-                c for c in memory.name if c.isalnum() or c in "-_"
-            ).lower()
+        for memory in sorted(self.memories.values(), key=lambda m: m.updated_at, reverse=True):
+            safe_name = "".join(c for c in memory.name if c.isalnum() or c in "-_").lower()
             filename = f"{safe_name}.md"
             lines.append(f"- [{memory.description}]({filename}) — {memory.memory_type}")
 
@@ -342,9 +334,7 @@ class SessionConnector:
             import subprocess
 
             # Add all memory files
-            subprocess.run(
-                ["git", "add", "."], cwd=repo, check=True, capture_output=True
-            )
+            subprocess.run(["git", "add", "."], cwd=repo, check=True, capture_output=True)
 
             # Check if there are changes
             result = subprocess.run(
@@ -364,9 +354,7 @@ class SessionConnector:
                 commit_message
                 or f"Update memories - {datetime.now(UTC).isoformat().replace('+00:00', 'Z')}"
             )
-            subprocess.run(
-                ["git", "commit", "-m", msg], cwd=repo, check=True, capture_output=True
-            )
+            subprocess.run(["git", "commit", "-m", msg], cwd=repo, check=True, capture_output=True)
 
             # Push
             subprocess.run(["git", "push"], cwd=repo, check=True, capture_output=True)
@@ -478,9 +466,7 @@ def main():
     )
     parser.add_argument("--delete", help="Delete a memory by name")
     parser.add_argument("--export", help="Export memories to JSON file")
-    parser.add_argument(
-        "--import", dest="import_file", help="Import memories from JSON file"
-    )
+    parser.add_argument("--import", dest="import_file", help="Import memories from JSON file")
     parser.add_argument("--sync", action="store_true", help="Sync with git repository")
     parser.add_argument("--repo", help="Git repository path for sync")
 
