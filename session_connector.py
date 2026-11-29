@@ -18,7 +18,7 @@ import os
 import sys
 import shutil
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, List, Optional, Any
 from dataclasses import dataclass, asdict
 import argparse
@@ -41,7 +41,7 @@ class Memory:
                memory_type: str = "project", tags: List[str] = None,
                metadata: Dict[str, Any] = None) -> "Memory":
         """Create a new memory entry."""
-        now = datetime.utcnow().isoformat() + "Z"
+        now = datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
         return cls(
             name=name,
             description=description,
@@ -129,13 +129,14 @@ class Memory:
 
         content = "\n".join(lines[end_idx + 1:]).strip()
 
+        default_time = datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
         return cls(
             name=frontmatter.get("name", ""),
             description=frontmatter.get("description", ""),
             content=content,
             memory_type=frontmatter.get("metadata", {}).get("type", "project"),
-            created_at=frontmatter.get("created_at", datetime.utcnow().isoformat() + "Z"),
-            updated_at=frontmatter.get("updated_at", datetime.utcnow().isoformat() + "Z"),
+            created_at=frontmatter.get("created_at", default_time),
+            updated_at=frontmatter.get("updated_at", default_time),
             metadata=frontmatter.get("metadata", {}),
             tags=json.loads(frontmatter.get("tags", "[]")) if "tags" in frontmatter else []
         )
@@ -285,7 +286,7 @@ class SessionConnector:
     def export_to_json(self, output_path: str):
         """Export all memories to a JSON file."""
         data = {
-            "exported_at": datetime.utcnow().isoformat() + "Z",
+            "exported_at": datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
             "memory_count": len(self.memories),
             "memories": [asdict(m) for m in self.memories.values()]
         }
@@ -327,7 +328,7 @@ class SessionConnector:
                 return True
 
             # Commit
-            msg = commit_message or f"Update memories - {datetime.utcnow().isoformat()}"
+            msg = commit_message or f"Update memories - {datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')}"
             subprocess.run(["git", "commit", "-m", msg], cwd=repo, check=True, capture_output=True)
 
             # Push
