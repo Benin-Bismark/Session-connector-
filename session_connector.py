@@ -18,9 +18,15 @@ import json
 import os
 import sys
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+# Use UTC alias if available (Python 3.11+), otherwise use timezone.utc
+try:
+    from datetime import UTC  # Python 3.11+
+except ImportError:
+    UTC = timezone.utc  # noqa: UP017
 
 
 @dataclass
