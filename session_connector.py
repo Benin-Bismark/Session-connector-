@@ -13,35 +13,41 @@ Features:
 - Git-friendly format for version control
 """
 
+import argparse
 import json
 import os
 import sys
-import shutil
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
 from pathlib import Path
-from datetime import datetime, timezone
-from typing import Dict, List, Optional, Any
-from dataclasses import dataclass, asdict
-import argparse
+from typing import Any
 
 
 @dataclass
 class Memory:
     """Represents a single memory entry."""
+
     name: str
     description: str
     content: str
     memory_type: str  # user, feedback, project, reference
     created_at: str
     updated_at: str
-    metadata: Dict[str, Any]
-    tags: List[str]
+    metadata: dict[str, Any]
+    tags: list[str]
 
     @classmethod
-    def create(cls, name: str, description: str, content: str,
-               memory_type: str = "project", tags: List[str] = None,
-               metadata: Dict[str, Any] = None) -> "Memory":
+    def create(
+        cls,
+        name: str,
+        description: str,
+        content: str,
+        memory_type: str = "project",
+        tags: list[str] | None = None,
+        metadata: dict[str, Any] | None = None,
+    ) -> "Memory":
         """Create a new memory entry."""
-        now = datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
+        now = datetime.now(UTC).isoformat().replace("+00:00", "Z")
         return cls(
             name=name,
             description=description,
@@ -50,7 +56,7 @@ class Memory:
             created_at=now,
             updated_at=now,
             metadata=metadata or {},
-            tags=tags or []
+            tags=tags or [],
         )
 
     def to_markdown(self) -> str:
@@ -58,10 +64,7 @@ class Memory:
         frontmatter = {
             "name": self.name,
             "description": self.description,
-            "metadata": {
-                "type": self.memory_type,
-                **self.metadata
-            }
+            "metadata": {"type": self.memory_type, **self.metadata},
         }
         if self.tags:
             frontmatter["tags"] = self.tags
@@ -127,9 +130,9 @@ class Memory:
                 key, value = stripped.split(": ", 1)
                 current_dict[key] = value.strip('"')
 
-        content = "\n".join(lines[end_idx + 1:]).strip()
+        content = "\n".join(lines[end_idx + 1 :]).strip()
 
-        default_time = datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
+        default_time = datetime.now(UTC).isoformat().replace("+00:00", "Z")
         return cls(
             name=frontmatter.get("name", ""),
             description=frontmatter.get("description", ""),
@@ -138,14 +141,18 @@ class Memory:
             created_at=frontmatter.get("created_at", default_time),
             updated_at=frontmatter.get("updated_at", default_time),
             metadata=frontmatter.get("metadata", {}),
-            tags=json.loads(frontmatter.get("tags", "[]")) if "tags" in frontmatter else []
+            tags=(
+                json.loads(frontmatter.get("tags", "[]"))
+                if "tags" in frontmatter
+                else []
+            ),
         )
 
 
 class SessionConnector:
     """Manages cross-session memory persistence."""
 
-    def __init__(self, memory_dir: str = None, index_file: str = "MEMORY.md"):
+    def __init__(self, memory_dir: str | None = None, index_file: str = "MEMORY.md"):
         """
         Initialize the session connector.
 
@@ -159,13 +166,16 @@ class SessionConnector:
         self.memory_dir = Path(memory_dir)
         self.memory_dir.mkdir(parents=True, exist_ok=True)
         self.index_file = self.memory_dir / index_file
-        self.memories: Dict[str, Memory] = {}
+        self.memories: dict[str, Memory] = {}
 
         # Create index file if it doesn't exist
         if not self.index_file.exists():
-            self.index_file.write_text("# Memory Index\n\nAuto-generated index of all memories.\n\n", encoding="utf-8")
+            self.index_file.write_text(
+                "# Memory Index\n\nAuto-generated index of all memories.\n\n",
+                encoding="utf-8",
+            )
 
-    def load_index(self) -> List[Memory]:
+    def load_index(self) -> list[Memory]:
         """Load all memories from the index file."""
         if not self.index_file.exists():
             return []
@@ -179,15 +189,14 @@ class SessionConnector:
                 # Extract title and filename
                 title_start = line.find("[") + 1
                 title_end = line.find("](")
-                title = line[title_start:title_end]
+                line[title_start:title_end]
 
                 file_start = line.find("](") + 2
                 file_end = line.find(")")
                 filename = line[file_start:file_end]
 
-                hook = ""
                 if "—" in line:
-                    hook = line.split("—", 1)[1].strip()
+                    line.split("—", 1)[1].strip()
 
                 # Load the actual memory file
                 mem_file = self.memory_dir / filename
@@ -197,8 +206,11 @@ class SessionConnector:
                         memory = Memory.from_markdown(mem_content)
                         memories.append(memory)
                         self.memories[memory.name] = memory
-                    except Exception as e:
-                        print(f"Warning: Failed to load memory {filename}: {e}", file=sys.stderr)
+                    except (OSError, ValueError, json.JSONDecodeError) as e:
+                        print(
+                            f"Warning: Failed to load memory {filename}: {e}",
+                            file=sys.stderr,
+                        )
 
         return memories
 
@@ -226,14 +238,18 @@ class SessionConnector:
         """Update the MEMORY.md index file."""
         lines = ["# Memory Index", "", "Auto-generated index of all memories.", ""]
 
-        for memory in sorted(self.memories.values(), key=lambda m: m.updated_at, reverse=True):
-            safe_name = "".join(c for c in memory.name if c.isalnum() or c in "-_").lower()
+        for memory in sorted(
+            self.memories.values(), key=lambda m: m.updated_at, reverse=True
+        ):
+            safe_name = "".join(
+                c for c in memory.name if c.isalnum() or c in "-_"
+            ).lower()
             filename = f"{safe_name}.md"
             lines.append(f"- [{memory.description}]({filename}) — {memory.memory_type}")
 
         self.index_file.write_text("\n".join(lines), encoding="utf-8")
 
-    def get_memory(self, name: str) -> Optional[Memory]:
+    def get_memory(self, name: str) -> Memory | None:
         """Get a memory by name."""
         if name in self.memories:
             return self.memories[name]
@@ -248,7 +264,7 @@ class SessionConnector:
 
         return None
 
-    def list_memories(self, memory_type: str = None) -> List[Memory]:
+    def list_memories(self, memory_type: str | None = None) -> list[Memory]:
         """List all memories, optionally filtered by type."""
         memories = list(self.memories.values())
         if memory_type:
@@ -271,24 +287,26 @@ class SessionConnector:
         self._update_index()
         return True
 
-    def search_memories(self, query: str) -> List[Memory]:
+    def search_memories(self, query: str) -> list[Memory]:
         """Search memories by content, description, or tags."""
         query = query.lower()
         results = []
         for memory in self.memories.values():
-            if (query in memory.content.lower() or
-                query in memory.description.lower() or
-                query in memory.name.lower() or
-                any(query in tag.lower() for tag in memory.tags)):
+            if (
+                query in memory.content.lower()
+                or query in memory.description.lower()
+                or query in memory.name.lower()
+                or any(query in tag.lower() for tag in memory.tags)
+            ):
                 results.append(memory)
         return sorted(results, key=lambda m: m.updated_at, reverse=True)
 
     def export_to_json(self, output_path: str):
         """Export all memories to a JSON file."""
         data = {
-            "exported_at": datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
+            "exported_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
             "memory_count": len(self.memories),
-            "memories": [asdict(m) for m in self.memories.values()]
+            "memories": [asdict(m) for m in self.memories.values()],
         }
         Path(output_path).write_text(json.dumps(data, indent=2), encoding="utf-8")
 
@@ -302,7 +320,9 @@ class SessionConnector:
             count += 1
         return count
 
-    def sync_with_git(self, repo_path: str = None, commit_message: str = None) -> bool:
+    def sync_with_git(
+        self, repo_path: str | None = None, commit_message: str | None = None
+    ) -> bool:
         """Sync memory directory with a Git repository."""
         if repo_path is None:
             repo_path = str(self.memory_dir)
@@ -314,13 +334,19 @@ class SessionConnector:
 
         try:
             import subprocess
+
             # Add all memory files
-            subprocess.run(["git", "add", "."], cwd=repo, check=True, capture_output=True)
+            subprocess.run(
+                ["git", "add", "."], cwd=repo, check=True, capture_output=True
+            )
 
             # Check if there are changes
             result = subprocess.run(
                 ["git", "status", "--porcelain"],
-                cwd=repo, check=True, capture_output=True, text=True
+                cwd=repo,
+                check=True,
+                capture_output=True,
+                text=True,
             )
 
             if not result.stdout.strip():
@@ -328,13 +354,18 @@ class SessionConnector:
                 return True
 
             # Commit
-            msg = commit_message or f"Update memories - {datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')}"
-            subprocess.run(["git", "commit", "-m", msg], cwd=repo, check=True, capture_output=True)
+            msg = (
+                commit_message
+                or f"Update memories - {datetime.now(UTC).isoformat().replace('+00:00', 'Z')}"
+            )
+            subprocess.run(
+                ["git", "commit", "-m", msg], cwd=repo, check=True, capture_output=True
+            )
 
             # Push
             subprocess.run(["git", "push"], cwd=repo, check=True, capture_output=True)
 
-            print(f"Successfully synced memories to git repository")
+            print("Successfully synced memories to git repository")
             return True
         except subprocess.CalledProcessError as e:
             print(f"Git sync failed: {e.stderr}", file=sys.stderr)
@@ -344,7 +375,7 @@ class SessionConnector:
             return False
 
 
-def create_sample_memories(connector: SessionConnector) -> List[Memory]:
+def create_sample_memories(connector: SessionConnector) -> list[Memory]:
     """Create sample memories for demonstration."""
     samples = [
         Memory.create(
@@ -362,7 +393,7 @@ This project uses a universal memory format that works across AI agent sessions.
 Set MEMORY_DIR environment variable to customize storage location.
 Default: ~/.claude/memory""",
             memory_type="project",
-            tags=["setup", "configuration"]
+            tags=["setup", "configuration"],
         ),
         Memory.create(
             name="user-preferences",
@@ -379,7 +410,7 @@ Default: ~/.claude/memory""",
 - Use Python for data processing
 - Auto-save memories after each interaction""",
             memory_type="user",
-            tags=["preferences", "behavior"]
+            tags=["preferences", "behavior"],
         ),
         Memory.create(
             name="session-workflow",
@@ -401,8 +432,8 @@ Default: ~/.claude/memory""",
 2. Sync with git repository
 3. Create checkpoint for next session""",
             memory_type="project",
-            tags=["workflow", "process"]
-        )
+            tags=["workflow", "process"],
+        ),
     ]
 
     for memory in samples:
@@ -418,59 +449,34 @@ def main():
     parser.add_argument(
         "--memory-dir",
         default=None,
-        help="Memory directory (default: ~/.claude/memory)"
+        help="Memory directory (default: ~/.claude/memory)",
     )
     parser.add_argument(
         "--init",
         action="store_true",
-        help="Initialize memory directory with sample memories"
+        help="Initialize memory directory with sample memories",
     )
-    parser.add_argument(
-        "--list",
-        action="store_true",
-        help="List all memories"
-    )
+    parser.add_argument("--list", action="store_true", help="List all memories")
     parser.add_argument(
         "--type",
         choices=["user", "feedback", "project", "reference"],
-        help="Filter memories by type"
+        help="Filter memories by type",
     )
-    parser.add_argument(
-        "--get",
-        help="Get a specific memory by name"
-    )
-    parser.add_argument(
-        "--search",
-        help="Search memories by query"
-    )
+    parser.add_argument("--get", help="Get a specific memory by name")
+    parser.add_argument("--search", help="Search memories by query")
     parser.add_argument(
         "--create",
         nargs=3,
         metavar=("NAME", "DESCRIPTION", "CONTENT"),
-        help="Create a new memory (name, description, content)"
+        help="Create a new memory (name, description, content)",
     )
+    parser.add_argument("--delete", help="Delete a memory by name")
+    parser.add_argument("--export", help="Export memories to JSON file")
     parser.add_argument(
-        "--delete",
-        help="Delete a memory by name"
+        "--import", dest="import_file", help="Import memories from JSON file"
     )
-    parser.add_argument(
-        "--export",
-        help="Export memories to JSON file"
-    )
-    parser.add_argument(
-        "--import",
-        dest="import_file",
-        help="Import memories from JSON file"
-    )
-    parser.add_argument(
-        "--sync",
-        action="store_true",
-        help="Sync with git repository"
-    )
-    parser.add_argument(
-        "--repo",
-        help="Git repository path for sync"
-    )
+    parser.add_argument("--sync", action="store_true", help="Sync with git repository")
+    parser.add_argument("--repo", help="Git repository path for sync")
 
     args = parser.parse_args()
 
