@@ -26,7 +26,7 @@ from typing import Any
 try:
     from datetime import UTC  # Python 3.11+
 except ImportError:
-    UTC = timezone.utc  # noqa: UP017
+    UTC = timezone.utc
 
 
 @dataclass
