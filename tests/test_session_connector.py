@@ -3,18 +3,20 @@
 Tests for Session Connector
 """
 
-import os
-import tempfile
-import shutil
 import json
-import pytest
-from pathlib import Path
+import os
+import shutil
 
 # Add parent directory to path
 import sys
+import tempfile
+from pathlib import Path
+
+import pytest
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from session_connector import SessionConnector, Memory
+from session_connector import Memory, SessionConnector
 
 
 class TestMemory:
@@ -26,7 +28,7 @@ class TestMemory:
             description="Test description",
             content="Test content",
             memory_type="project",
-            tags=["tag1", "tag2"]
+            tags=["tag1", "tag2"],
         )
         assert memory.name == "test-memory"
         assert memory.description == "Test description"
@@ -42,7 +44,7 @@ class TestMemory:
             description="Test description",
             content="Test content",
             memory_type="user",
-            tags=["tag1"]
+            tags=["tag1"],
         )
         markdown = memory.to_markdown()
         assert "---" in markdown
@@ -104,7 +106,7 @@ class TestSessionConnector:
             description="Test description",
             content="Test content",
             memory_type="project",
-            tags=["test"]
+            tags=["test"],
         )
         filepath = connector.save_memory(memory)
 
@@ -125,7 +127,7 @@ class TestSessionConnector:
                 name=f"memory-{i}",
                 description=f"Description {i}",
                 content=f"Content {i}",
-                memory_type="project"
+                memory_type="project",
             )
             connector.save_memory(memory)
 
@@ -143,7 +145,7 @@ class TestSessionConnector:
                 name=f"memory-{i}",
                 description=f"Description {i}",
                 content=f"Content {i}",
-                memory_type="project" if i % 2 == 0 else "user"
+                memory_type="project" if i % 2 == 0 else "user",
             )
             connector.save_memory(memory)
 
@@ -163,14 +165,14 @@ class TestSessionConnector:
             description="Database configuration",
             content="PostgreSQL setup with connection pooling",
             memory_type="project",
-            tags=["database", "postgresql"]
+            tags=["database", "postgresql"],
         )
         memory2 = Memory.create(
             name="memory-2",
             description="API design",
             content="REST API with JSON responses",
             memory_type="project",
-            tags=["api", "rest"]
+            tags=["api", "rest"],
         )
         connector.save_memory(memory1)
         connector.save_memory(memory2)
@@ -195,7 +197,7 @@ class TestSessionConnector:
             name="to-delete",
             description="Will be deleted",
             content="Delete me",
-            memory_type="project"
+            memory_type="project",
         )
         connector.save_memory(memory)
 
@@ -215,7 +217,7 @@ class TestSessionConnector:
                 name=f"memory-{i}",
                 description=f"Description {i}",
                 content=f"Content {i}",
-                memory_type="project"
+                memory_type="project",
             )
             connector.save_memory(memory)
 
@@ -244,7 +246,7 @@ class TestSessionConnector:
             name="test-memory",
             description="Test description",
             content="Test content",
-            memory_type="project"
+            memory_type="project",
         )
         connector.save_memory(memory)
 
@@ -266,11 +268,18 @@ class TestCLI:
     def test_cli_init(self, temp_dir):
         """Test CLI init command."""
         import subprocess
-        result = subprocess.run([
-            sys.executable,
-            str(Path(__file__).parent.parent / "session_connector.py"),
-            "--init", "--memory-dir", temp_dir
-        ], capture_output=True, text=True)
+
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(Path(__file__).parent.parent / "session_connector.py"),
+                "--init",
+                "--memory-dir",
+                temp_dir,
+            ],
+            capture_output=True,
+            text=True,
+        )
 
         assert result.returncode == 0
         assert "Created sample memories" in result.stdout
@@ -284,14 +293,21 @@ class TestCLI:
     def test_cli_list(self, temp_dir):
         """Test CLI list command."""
         import subprocess
+
         connector = SessionConnector(temp_dir)
         create_sample_memories(connector)
 
-        result = subprocess.run([
-            sys.executable,
-            str(Path(__file__).parent.parent / "session_connector.py"),
-            "--list", "--memory-dir", temp_dir
-        ], capture_output=True, text=True)
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(Path(__file__).parent.parent / "session_connector.py"),
+                "--list",
+                "--memory-dir",
+                temp_dir,
+            ],
+            capture_output=True,
+            text=True,
+        )
 
         assert result.returncode == 0
         assert "project-setup" in result.stdout
@@ -300,14 +316,22 @@ class TestCLI:
     def test_cli_get(self, temp_dir):
         """Test CLI get command."""
         import subprocess
+
         connector = SessionConnector(temp_dir)
         create_sample_memories(connector)
 
-        result = subprocess.run([
-            sys.executable,
-            str(Path(__file__).parent.parent / "session_connector.py"),
-            "--get", "project-setup", "--memory-dir", temp_dir
-        ], capture_output=True, text=True)
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(Path(__file__).parent.parent / "session_connector.py"),
+                "--get",
+                "project-setup",
+                "--memory-dir",
+                temp_dir,
+            ],
+            capture_output=True,
+            text=True,
+        )
 
         assert result.returncode == 0
         assert "Project setup content" in result.stdout
@@ -316,14 +340,22 @@ class TestCLI:
     def test_cli_search(self, temp_dir):
         """Test CLI search command."""
         import subprocess
+
         connector = SessionConnector(temp_dir)
         create_sample_memories(connector)
 
-        result = subprocess.run([
-            sys.executable,
-            str(Path(__file__).parent.parent / "session_connector.py"),
-            "--search", "setup", "--memory-dir", temp_dir
-        ], capture_output=True, text=True)
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(Path(__file__).parent.parent / "session_connector.py"),
+                "--search",
+                "setup",
+                "--memory-dir",
+                temp_dir,
+            ],
+            capture_output=True,
+            text=True,
+        )
 
         assert result.returncode == 0
         assert "project-setup" in result.stdout
@@ -337,22 +369,22 @@ def create_sample_memories(connector: SessionConnector):
             description="Initial project configuration and dependencies",
             content="Project setup content",
             memory_type="project",
-            tags=["setup"]
+            tags=["setup"],
         ),
         Memory.create(
             name="user-preferences",
             description="User preferences for AI agent behavior",
             content="User preferences content",
             memory_type="user",
-            tags=["preferences"]
+            tags=["preferences"],
         ),
         Memory.create(
             name="session-workflow",
             description="Standard workflow for starting new sessions",
             content="Workflow content",
             memory_type="project",
-            tags=["workflow"]
-        )
+            tags=["workflow"],
+        ),
     ]
     for memory in samples:
         connector.save_memory(memory)
