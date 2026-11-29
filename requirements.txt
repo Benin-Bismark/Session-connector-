@@ -1,0 +1,7 @@
+# Session Connector - No external dependencies required!
+# Uses only Python standard library (json, os, sys, pathlib, datetime, typing, dataclasses, argparse)
+
+# Optional: For development/testing
+# pytest>=7.0.0
+# black>=23.0.0
+# ruff>=0.1.0
