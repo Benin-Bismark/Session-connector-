@@ -2,6 +2,13 @@
 
 A universal, agent-agnostic memory persistence system that works across sessions and can be shared via Git. Compatible with **Claude Code**, custom AI agents, and any system that can read/write files.
 
+[![Agensi](https://img.shields.io/badge/Agensi.io-Available-brightgreen?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNMTIgMkM2LjQ4IDIgMiA2LjQ4IDIgMTJzNC40OCAxMCAxMCAxMCAxMC00LjQ4IDEwLTEwUzE3LjUyIDIgMTIgMnptMCAxOGMtNC40MSAwLTgtMy41OS04LThzMy41OS04IDgtOCA4IDMuNTkgOCA4LTMuNTkgOC04IDh6bS0xLTEzaC0yVjZoMnYzSGg4di0zaC0ydjloLTJ6bTQgMTh2LTloMlY2aDJsLTQgNWg0eiIvPjwvc3ZnPg==)](https://www.agensi.io/r/BENINBISMARK)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+[![Tests](https://img.shields.io/badge/tests-15%20passing-brightgreen.svg)]()
+
+> **🎉 Available on Agensi.io** — [Get Session Connector](https://www.agensi.io/r/BENINBISMARK) (affiliate link — you earn 20% of their first 6 months of purchases)
+
 ## 🎯 What It Does
 
 - **Persists memories** across AI agent sessions (Claude Code, custom agents, etc.)
@@ -277,7 +284,10 @@ MIT License - feel free to use in any project!
 
 - Inspired by Claude Code's memory system
 - Built for the AI agent community
-- Designed to be agent-agnostic and portable# CI trigger
+- Designed to be agent-agnostic and portable
 
+## 🔗 Get Session Connector
 
-Mon Nov 30 01:27:39 EAST 2026
+**Available on Agensi.io** — [Get Session Connector](https://www.agensi.io/r/BENINBISMARK) (affiliate link — you earn 20% of their first 6 months of purchases)
+
+Your purchase supports continued development of open-source AI agent tooling.
